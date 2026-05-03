@@ -1,0 +1,182 @@
+{% extends 'layout/base.html' %}
+
+{% block content %}
+<div class="header-actions" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+    <h2>Staff Management</h2>
+    <button onclick="document.getElementById('addStaffModal').style.display='block'" class="btn-primary">+ Add Staff Member</button>
+</div>
+
+<div class="table-container">
+    <table class="data-table">
+        <thead>
+            <tr>
+                <th>Full Name</th>
+                <th>Username</th>
+                <th>System Role</th>
+                <th>Status</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody id="staffBody">
+            <tr><td colspan="5">Loading staff data...</td></tr>
+        </tbody>
+    </table>
+</div>
+
+<div id="addStaffModal" style="display:none; margin-top: 20px; padding: 20px; background: #fff; border-radius: 8px; box-shadow: 0 2px 10px rgba(0,0,0,0.1);">
+    <div style="display: flex; justify-content: space-between; align-items: center;">
+        <h3>Register New Staff</h3>
+        <button onclick="document.getElementById('addStaffModal').style.display='none'" style="background:none; border:none; font-size:1.5em; cursor:pointer;">&times;</button>
+    </div>
+    <form id="addStaffForm" style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-top: 15px;">
+        <input type="text" id="staffName" placeholder="Full Name *" required class="form-control">
+        <input type="text" id="staffUsername" placeholder="Login Username *" required class="form-control">
+        <input type="password" id="staffPassword" placeholder="Login Password *" required class="form-control">
+        <select id="staffRole" class="form-control" required>
+            <option value="">-- Select Role --</option>
+            <option value="Manager">Manager</option>
+            <option value="Worker">Worker (Cashier)</option>
+        </select>
+        <button type="submit" class="btn-primary" style="grid-column: span 2;">Create Account</button>
+    </form>
+    <div id="staffMsg" style="margin-top: 10px; font-weight: bold;"></div>
+</div>
+
+<div id="editStaffModal" style="display:none; margin-top: 20px; padding: 20px; background: #fff; border-radius: 8px; border-left: 5px solid #007bff; box-shadow: 0 2px 10px rgba(0,0,0,0.1);">
+    <div style="display: flex; justify-content: space-between; align-items: center;">
+        <h3>Edit Staff Details</h3>
+        <button onclick="document.getElementById('editStaffModal').style.display='none'" style="background:none; border:none; font-size:1.5em; cursor:pointer;">&times;</button>
+    </div>
+    <form id="editStaffForm" style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-top: 15px;">
+        <input type="hidden" id="editStaffId">
+        <input type="text" id="editStaffName" placeholder="Full Name *" required class="form-control">
+        <input type="text" id="editStaffUsername" placeholder="Login Username *" required class="form-control">
+        <input type="password" id="editStaffPassword" placeholder="New Password (Leave blank to keep current)" class="form-control">
+        <select id="editStaffRole" class="form-control" required>
+            <option value="Super Admin">Super Admin</option>
+            <option value="Manager">Manager</option>
+            <option value="Worker">Worker (Cashier)</option>
+        </select>
+        <button type="submit" class="btn-primary" style="grid-column: span 2; background: #007bff;">Save Changes</button>
+    </form>
+    <div id="editStaffMsg" style="margin-top: 10px; font-weight: bold;"></div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', loadStaff);
+
+async function loadStaff() {
+    const tbody = document.getElementById('staffBody');
+    try {
+        const res = await fetch('/api/auth/users');
+        const result = await res.json();
+        
+        if (result.success) {
+            tbody.innerHTML = '';
+            result.data.forEach(user => {
+                let roleColor = user.role === 'Super Admin' ? 'danger' : (user.role === 'Manager' ? 'warning' : 'success');
+                
+                // Action Buttons Container
+                let actionBtns = `<div style="display: flex; gap: 5px;">`;
+                
+                // Edit Button (Available for all)
+                actionBtns += `<button onclick="openEditModal(${user.id}, '${user.full_name}', '${user.username}', '${user.role}')" style="background: #007bff; color: white; padding: 5px 10px; border: none; border-radius: 4px; cursor: pointer;">Edit</button>`;
+
+                // Suspend Buttons (Prevent Super Admin from clicking these on themselves)
+                if (user.role !== 'Super Admin') { 
+                    if (user.is_active) {
+                        actionBtns += `<button onclick="toggleUser(${user.id})" style="background: #dc3545; color: white; padding: 5px 10px; border: none; border-radius: 4px; cursor: pointer;">Suspend</button>`;
+                    } else {
+                        actionBtns += `<button onclick="toggleUser(${user.id})" style="background: #28a745; color: white; padding: 5px 10px; border: none; border-radius: 4px; cursor: pointer;">Activate</button>`;
+                    }
+                }
+                
+                actionBtns += `</div>`;
+
+                tbody.innerHTML += `
+                    <tr>
+                        <td style="font-weight:bold;">${user.full_name}</td>
+                        <td>${user.username}</td>
+                        <td><span class="badge ${roleColor}">${user.role}</span></td>
+                        <td>${user.is_active ? '<span style="color:green; font-weight:bold;">Active</span>' : '<span style="color:red; font-weight:bold;">Suspended</span>'}</td>
+                        <td>${actionBtns}</td>
+                    </tr>
+                `;
+            });
+        }
+    } catch (error) {
+        tbody.innerHTML = '<tr><td colspan="5" style="color:red;">Error loading data.</td></tr>';
+    }
+}
+
+// TOGGLE STATUS
+async function toggleUser(userId) {
+    if (!confirm("Are you sure you want to change this user's system access?")) return;
+    try {
+        const res = await fetch(`/api/auth/users/${userId}/toggle`, { method: 'POST' });
+        const data = await res.json();
+        if (res.ok && data.success) loadStaff(); 
+        else alert(data.message || 'Error updating user.');
+    } catch (error) { alert("Network error occurred."); }
+}
+
+// OPEN EDIT MODAL
+function openEditModal(id, name, username, role) {
+    document.getElementById('editStaffModal').style.display = 'block';
+    document.getElementById('addStaffModal').style.display = 'none';
+    
+    document.getElementById('editStaffId').value = id;
+    document.getElementById('editStaffName').value = name;
+    document.getElementById('editStaffUsername').value = username;
+    document.getElementById('editStaffRole').value = role;
+    document.getElementById('editStaffPassword').value = ''; // Keep blank for safety
+    document.getElementById('editStaffMsg').innerText = '';
+}
+
+// SUBMIT ADD FORM
+document.getElementById('addStaffForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const msgDiv = document.getElementById('staffMsg');
+    const payload = {
+        full_name: document.getElementById('staffName').value,
+        username: document.getElementById('staffUsername').value,
+        password: document.getElementById('staffPassword').value,
+        role: document.getElementById('staffRole').value
+    };
+
+    const res = await fetch('/api/auth/users', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+    const data = await res.json();
+    if (res.ok && data.success) {
+        msgDiv.style.color = 'green'; msgDiv.innerText = 'Account created!';
+        document.getElementById('addStaffForm').reset();
+        loadStaff(); 
+    } else {
+        msgDiv.style.color = 'red'; msgDiv.innerText = data.message;
+    }
+});
+
+// SUBMIT EDIT FORM
+document.getElementById('editStaffForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const msgDiv = document.getElementById('editStaffMsg');
+    const userId = document.getElementById('editStaffId').value;
+    
+    const payload = {
+        full_name: document.getElementById('editStaffName').value,
+        username: document.getElementById('editStaffUsername').value,
+        password: document.getElementById('editStaffPassword').value,
+        role: document.getElementById('editStaffRole').value
+    };
+
+    const res = await fetch(`/api/auth/users/${userId}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+    const data = await res.json();
+    if (res.ok && data.success) {
+        msgDiv.style.color = 'green'; msgDiv.innerText = 'Account updated successfully!';
+        setTimeout(() => { document.getElementById('editStaffModal').style.display = 'none'; }, 1000);
+        loadStaff(); 
+    } else {
+        msgDiv.style.color = 'red'; msgDiv.innerText = data.message;
+    }
+});
+</script>
+{% endblock %}

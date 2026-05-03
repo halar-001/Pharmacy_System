@@ -1,0 +1,48 @@
+{% extends 'layout/base.html' %}
+
+{% block content %}
+<div class="form-container" style="background: white; padding: 30px; border-radius: 8px; max-width: 800px;">
+    <h2 style="margin-bottom: 20px;">Add New Stock Item</h2>
+    <form id="addMedicineForm" style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+        <div>
+            <label>Medicine Name *</label>
+            <input type="text" id="medName" class="form-control" required>
+        </div>
+        <div>
+            <label>Formula / Generic</label>
+            <input type="text" id="medFormula" class="form-control">
+        </div>
+        <div>
+            <label>Purchase Price (Rs.) *</label>
+            <input type="number" id="purchasePrice" class="form-control" step="0.01" min="0" required>
+        </div>
+        <div>
+            <label>Selling Price (Rs.) *</label>
+            <input type="number" id="sellingPrice" class="form-control" step="0.01" min="0" required>
+        </div>
+        <div>
+            <label>Initial Stock Qty *</label>
+            <input type="number" id="stockQty" class="form-control" min="0" required>
+        </div>
+        <div>
+            <label>Expiry Date *</label>
+            <input type="date" id="expiryDate" class="form-control" required>
+        </div>
+        <div>
+            <label>Supplier / Distributor</label>
+            <select id="supplierId" class="form-control">
+                <option value="">-- No Supplier (Walk-in Purchase) --</option>
+                </select>
+        </div>
+        <div style="grid-column: span 2; display: flex; gap: 10px; margin-top: 10px;">
+            <button type="submit" id="saveBtn" class="btn-primary">Save Medicine</button>
+            <a href="/inventory" class="btn-primary" style="background: #6c757d; text-decoration: none;">Cancel</a>
+        </div>
+    </form>
+    <div id="formMessage" style="margin-top: 15px; font-weight: bold;"></div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="/static/js/inventory.js"></script>
+{% endblock %}

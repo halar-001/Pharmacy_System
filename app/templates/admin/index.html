@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Admin Panel - Pharmacy System</title>
+    <link rel="stylesheet" href="/static/css/global.css">
+    <style>
+        body { margin: 0; padding: 0; font-family: sans-serif; }
+        .admin-container { padding: 20px; max-width: 1200px; margin: auto; }
+        .tabs { display: flex; border-bottom: 2px solid #ddd; margin-bottom: 20px; }
+        .tab { padding: 10px 20px; cursor: pointer; font-weight: bold; color: #666; border-bottom: 2px solid transparent; margin-bottom: -2px; }
+        .tab.active { color: #007bff; border-bottom: 2px solid #007bff; }
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+        
+        .card { background: white; padding: 20px; border-radius: 8px; box-shadow: 0 2px 5px rgba(0,0,0,0.1); margin-bottom: 20px; }
+        .form-group { margin-bottom: 15px; }
+        .form-group label { display: block; font-weight: bold; margin-bottom: 5px; }
+        .form-control { width: 100%; padding: 8px; border: 1px solid #ccc; border-radius: 4px; box-sizing: border-box; }
+        
+        table { width: 100%; border-collapse: collapse; margin-top: 15px; }
+        th, td { padding: 10px; text-align: left; border-bottom: 1px solid #ddd; }
+        th { background: #f8f9fa; }
+        .btn { padding: 8px 15px; border: none; border-radius: 4px; cursor: pointer; font-weight: bold; }
+        .btn-primary { background: #007bff; color: white; }
+        .btn-danger { background: #dc3545; color: white; }
+        .btn-success { background: #28a745; color: white; }
+    </style>
+</head>
+<body>
+
+    <!-- FIXED: Locked the total height to 100vh and hid global scrolling -->
+    <div style="display: flex; height: 100vh; overflow: hidden; background-color: #f4f7f6;">
+        
+        <!-- SIDEBAR ON THE LEFT -->
+        <!-- FIXED: Added overflow-y: auto so the sidebar itself can scroll if you add lots of links -->
+        <div style="width: 250px; background: white; border-right: 1px solid #ddd; flex-shrink: 0; overflow-y: auto;">
+            {% include 'layout/base.html' %} 
+        </div>
+
+        <!-- MAIN CONTENT ON THE RIGHT -->
+        <!-- FIXED: overflow-y: auto makes ONLY this section scroll when the table gets too long -->
+        <div style="flex-grow: 1; padding: 20px; overflow-y: auto;">
+            <div class="admin-container">
+                <h1>Admin Control Panel</h1>
+                
+                <div class="tabs">
+                    <div class="tab active" onclick="switchTab('ledger')">Sales Ledger</div>
+                    <div class="tab" onclick="switchTab('accounts')">Pharmacy Accounts</div>
+                    <div class="tab" onclick="switchTab('profile')">My Profile</div>
+                </div>
+
+                <!-- 1. LEDGER TAB -->
+                <div id="ledger" class="tab-content active">
+                    <div class="card">
+                        <h3>Financial Ledger</h3>
+                        <div style="display: flex; gap: 15px; align-items: flex-end; margin-bottom: 20px; flex-wrap: wrap;">
+                            <div class="form-group" style="margin: 0; width: 200px;">
+                                <label>From Date</label>
+                                <input type="date" id="startDate" class="form-control">
+                            </div>
+                            <div class="form-group" style="margin: 0; width: 200px;">
+                                <label>To Date</label>
+                                <input type="date" id="endDate" class="form-control">
+                            </div>
+                            <button class="btn btn-primary" onclick="fetchLedger()">View Ledger</button>
+                            <button class="btn btn-success" onclick="downloadCSV()">Download CSV</button>
+                        </div>
+                        
+                        <div style="overflow-x: auto;">
+                            <table>
+                                <thead>
+                                    <tr>
+                                        <th>ID</th>
+                                        <th>Date</th>
+                                        <th>Cashier</th>
+                                        <th>Type</th>
+                                        <th>Account / Ref</th>
+                                        <th>Total (Rs)</th>
+                                        <th>Action</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="ledgerBody">
+                                    <tr><td colspan="6" style="text-align:center;">Select dates to view ledger.</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 2. ACCOUNTS TAB -->
+                <div id="accounts" class="tab-content">
+                    <div class="card">
+                        <h3>Active Pharmacy Accounts</h3>
+                        <p style="color: #666; font-size: 0.9em;">Removing an account hides it from the POS, but keeps old receipts intact.</p>
+                        <div style="overflow-x: auto;">
+                            <table style="margin-bottom: 20px;">
+                                <thead>
+                                    <tr>
+                                        <th>Bank/Wallet Name</th>
+                                        <th>Account Number</th>
+                                        <th>Type</th>
+                                        <th>Action</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="accountsBody"></tbody>
+                            </table>
+                        </div>
+
+                        <hr style="border: 0; border-top: 1px solid #eee; margin: 20px 0;">
+                        
+                        <h4 style="margin-top: 0;">Add New Account</h4>
+                        <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+                            <div style="flex-grow: 1; min-width: 200px;">
+                                <input type="text" id="newAccName" class="form-control" placeholder="e.g. Meezan Bank">
+                            </div>
+                            <div style="flex-grow: 1; min-width: 200px;">
+                                <input type="text" id="newAccNum" class="form-control" placeholder="Account #">
+                            </div>
+                            <div style="width: 200px;">
+                                <select id="newAccType" class="form-control">
+                                    <option value="Bank Transfer">Bank Transfer</option>
+                                    <option value="Raast">Raast</option>
+                                    <option value="Easypaisa">Easypaisa</option>
+                                    <option value="JazzCash">JazzCash</option>
+                                </select>
+                            </div>
+                            <button class="btn btn-primary" onclick="addAccount()" style="white-space: nowrap;">+ Add</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 3. PROFILE TAB -->
+                <div id="profile" class="tab-content">
+                    <div class="card" style="max-width: 400px;">
+                        <h3>Update Profile</h3>
+                        <div class="form-group">
+                            <label>Full Name</label>
+                            <input type="text" id="profileName" class="form-control" value="{{ session.get('full_name', '') }}">
+                        </div>
+                        <button class="btn btn-primary" onclick="updateProfile()">Save Changes</button>
+                        <div id="profileMsg" style="margin-top: 10px; font-weight: bold;"></div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </div> <!-- End of Flex Container -->
+
+<!-- RECEIPT MODAL (Hidden by default) -->
+    <div id="receiptModal" style="display:none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.6); z-index: 1000; align-items: center; justify-content: center;">
+        <div style="background: white; padding: 25px; width: 400px; border-radius: 8px; max-height: 85vh; overflow-y: auto; box-shadow: 0 4px 15px rgba(0,0,0,0.2);">
+            <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 2px dashed #ddd; padding-bottom: 15px; margin-bottom: 15px;">
+                <h2 style="margin: 0; color: #333;">Receipt #<span id="recId"></span></h2>
+                <button onclick="document.getElementById('receiptModal').style.display='none'" style="background: none; border: none; font-size: 1.8em; cursor: pointer; color: #888;">&times;</button>
+            </div>
+            
+            <div style="margin-bottom: 20px; font-size: 0.95em; color: #444; line-height: 1.6;">
+                <div style="display: flex; justify-content: space-between;"><strong>Date:</strong> <span id="recDate"></span></div>
+                <div style="display: flex; justify-content: space-between;"><strong>Cashier:</strong> <span id="recCashier"></span></div>
+                <div style="display: flex; justify-content: space-between;"><strong>Customer:</strong> <span id="recCustomer"></span></div>
+                <div style="display: flex; justify-content: space-between;"><strong>Payment:</strong> <span id="recPayment"></span></div>
+                <!-- Add these two lines: -->
+                <div style="display: flex; justify-content: space-between;"><strong>Account Name:</strong> <span id="recAccName"></span></div>
+                <div style="display: flex; justify-content: space-between;"><strong>Account Num:</strong> <span id="recAccNum"></span></div>
+            </div>
+            
+            <table style="width: 100%; border-collapse: collapse; margin-bottom: 20px; font-size: 0.9em;">
+                <thead>
+                    <tr style="border-bottom: 2px solid #eee; text-align: left;">
+                        <th style="padding: 8px 0;">Item</th>
+                        <th style="padding: 8px 0; text-align: center;">Qty</th>
+                        <th style="padding: 8px 0; text-align: right;">Price</th>
+                        <th style="padding: 8px 0; text-align: right;">Total</th>
+                    </tr>
+                </thead>
+                <tbody id="recItems">
+                    <!-- Populated by JS -->
+                </tbody>
+            </table>
+            
+            <div style="border-top: 2px dashed #ddd; padding-top: 15px; text-align: right; font-size: 1.3em;">
+                <strong>Grand Total: <span style="color: #28a745;">Rs. <span id="recTotal"></span></span></strong>
+            </div>
+        </div>
+    </div>
+
+    <script src="/static/js/admin.js"></script>
+</body>
+</html>

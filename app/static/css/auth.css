@@ -1,0 +1,33 @@
+/* app/static/css/auth.css */
+body.auth-bg {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    height: 100vh;
+    background-color: var(--bg-light);
+}
+
+.login-box {
+    background: white;
+    padding: 40px;
+    border-radius: 8px;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+    width: 100%;
+    max-width: 400px;
+}
+
+.login-box h2 {
+    text-align: center;
+    margin-bottom: 20px;
+    color: var(--text-main);
+}
+
+.error-text {
+    color: var(--danger-color);
+    margin-top: 15px;
+    text-align: center;
+    display: none;
+    background: #f8d7da;
+    padding: 10px;
+    border-radius: 4px;
+}

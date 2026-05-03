@@ -1,0 +1,68 @@
+{% extends 'layout/base.html' %}
+
+{% block content %}
+<link rel="stylesheet" href="/static/css/pos.css">
+
+<div class="pos-container">
+    <div class="pos-cart-section">
+        <input type="text" id="productSearch" class="search-bar" placeholder="Scan barcode or search medicine name...">
+        <div id="searchResults" class="search-results"></div>
+        
+        <table class="cart-table">
+            <thead>
+                <tr>
+                    <th>Medicine</th>
+                    <th>Price</th>
+                    <th>Qty</th>
+                    <th>Subtotal</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+            <tbody id="cartBody">
+                </tbody>
+        </table>
+    </div>
+
+    <div class="pos-summary-section">
+        <div>
+            <h2>Order Summary</h2>
+            <div class="total-display">Rs. <span id="cartTotal">0.00</span></div>
+            
+            <div class="form-group">
+                <label>Payment Method</label>
+                <select id="paymentType" class="form-control">
+                    <option value="Cash">Cash</option>
+                    <option value="Raast/Digital">Raast / Bank Transfer</option>
+                    <option value="Monthly Khata">Monthly Khata</option>
+                </select>
+            </div>
+           
+            <!-- ADD THIS NEW BLOCK -->
+            <div id="digitalPaymentGroup" class="form-group hidden" style="margin-top: 15px; padding: 10px; background: #f8f9fa; border-radius: 5px; border: 1px solid #ddd;">
+                <label>Receiving Account</label>
+                <select id="digitalAccount" class="form-control">
+                    
+                </select>
+
+                <label style="margin-top: 10px;">Transaction Ref (Optional)</label>
+                <input type="text" id="transactionRef" class="form-control" placeholder="e.g., 0123456789">
+            </div>
+            <!-- END NEW BLOCK -->
+
+            <div id="khataCustomerGroup" class="form-group hidden">
+                <label>Select Customer</label>
+                <select id="customerId" class="form-control">
+                    <option value="">-- Choose Customer --</option>
+                    </select>
+            </div>
+        </div>
+
+        <button id="checkoutBtn" class="btn-checkout">Complete Sale</button>
+        <div id="checkoutMessage" style="margin-top: 10px; text-align: center;"></div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="/static/js/pos.js"></script>
+{% endblock %}

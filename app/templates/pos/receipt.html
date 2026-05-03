@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Receipt #{{ sale.id }}</title>
+    <style>
+        body { 
+            font-family: monospace; 
+            width: 350px; 
+            margin: 0 auto; 
+            padding: 20px; 
+            color: #000;
+        }
+        .text-center { text-align: center; }
+        .text-right { text-align: right; }
+        .divider { border-top: 1px dashed #000; margin: 10px 0; }
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+        th, td { padding: 5px 0; text-align: left; vertical-align: top; }
+        th:last-child, td:last-child { text-align: right; }
+        .btn-print { 
+            display: block; 
+            width: 100%; 
+            padding: 10px; 
+            margin-top: 20px; 
+            text-align: center; 
+            background: #eee; 
+            border: 1px solid #ccc; 
+            cursor: pointer; 
+            font-weight: bold;
+        }
+        @media print { 
+            .btn-print { display: none; } 
+        }
+    </style>
+</head>
+<body>
+    <div class="text-center">
+        <h2>YOUR PHARMACY</h2>
+        <p style="margin: 0;">123 Main Street</p>
+        <p style="margin: 0;">Phone: 0300-0000000</p>
+    </div>
+
+    <div class="divider"></div>
+
+    <div style="margin-bottom: 10px;">
+        <strong>Receipt #:</strong> {{ sale.id }}<br>
+        <strong>Date:</strong> {{ sale.formatted_date }}<br>
+        <strong>Cashier:</strong> {{ sale.cashier_name }}<br>
+        {% if sale.customer_name %}
+        <strong>Customer:</strong> {{ sale.customer_name }}
+        {% endif %}
+    </div>
+
+    <div class="divider"></div>
+
+    <table>
+        <thead>
+            <tr>
+                <th style="width: 50%;">Item</th>
+                <th style="width: 20%;">Qty</th>
+                <th style="width: 30%;">Total</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for item in items %}
+            <tr>
+                <td>{{ item.name }}<br><small style="color:#555;">@ Rs. {{ item.price_at_sale }}</small></td>
+                <td>{{ item.quantity }}</td>
+                <td>Rs. {{ item.subtotal }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
+    <div class="divider"></div>
+
+    <div class="text-right" style="font-size: 1.1em;">
+        <strong>Total: Rs. {{ sale.total_amount }}</strong><br>
+        <span style="font-size: 0.9em;">Payment: {{ sale.payment_type }}</span>
+        
+        <!-- FIXED: Now prints both the Name and the Number -->
+        {% if sale.digital_account_name %}
+        <br><span style="font-size: 0.8em; color: #555;">Via: {{ sale.digital_account_name }} ({{ sale.digital_account_number }})</span>
+        {% endif %}
+        
+        {% if sale.transaction_reference %}
+        <br><span style="font-size: 0.8em; color: #555;">Ref: {{ sale.transaction_reference }}</span>
+        {% endif %}
+    </div>
+
+    <div class="text-center" style="margin-top: 20px;">
+        <p>Thank you for your visit!</p>
+        <p>No returns without receipt.</p>
+    </div>
+
+    <button class="btn-print" onclick="window.print()">Print Receipt</button>
+
+</body>
+</html>

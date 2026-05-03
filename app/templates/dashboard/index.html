@@ -1,0 +1,130 @@
+{% extends 'layout/base.html' %}
+
+{% block content %}
+<div style="margin-bottom: 30px;">
+    <h1>Overview Dashboard</h1>
+    <p style="color: #666;">Real-time pharmacy alerts and metrics.</p>
+</div>
+
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 20px;">
+    
+    <div style="background: white; padding: 20px; border-radius: 8px; border-left: 5px solid #dc3545; box-shadow: 0 2px 5px rgba(0,0,0,0.05);">
+        <h3 style="color: #666; font-size: 1.1em; margin-bottom: 5px;">Out of Stock</h3>
+        <h1 id="outOfStockCount" style="font-size: 2.5em; margin: 0; color: #dc3545;">0</h1>
+    </div>
+
+    <div style="background: white; padding: 20px; border-radius: 8px; border-left: 5px solid #ffc107; box-shadow: 0 2px 5px rgba(0,0,0,0.05);">
+        <h3 style="color: #666; font-size: 1.1em; margin-bottom: 5px;">Low Stock</h3>
+        <h1 id="lowStockCount" style="font-size: 2.5em; margin: 0; color: #333;">0</h1>
+    </div>
+
+    <div style="background: white; padding: 20px; border-radius: 8px; border-left: 5px solid #8b0000; box-shadow: 0 2px 5px rgba(0,0,0,0.05);">
+        <h3 style="color: #666; font-size: 1.1em; margin-bottom: 5px;">Expired</h3>
+        <h1 id="expiredCount" style="font-size: 2.5em; margin: 0; color: #8b0000;">0</h1>
+    </div>
+    
+    <div style="background: white; padding: 20px; border-radius: 8px; border-left: 5px solid #fd7e14; box-shadow: 0 2px 5px rgba(0,0,0,0.05);">
+        <h3 style="color: #666; font-size: 1.1em; margin-bottom: 5px;">Expiring Soon</h3>
+        <h1 id="expiringCount" style="font-size: 2.5em; margin: 0; color: #333;">0</h1>
+    </div>
+
+</div>
+
+<div class="table-container" style="margin-top: 30px;">
+    <h3 style="margin-bottom: 15px;">Immediate Attention Required</h3>
+    <table class="data-table">
+        <thead>
+            <tr>
+                <th>Medicine Name</th>
+                <th>Issue</th>
+                <th>Details</th>
+            </tr>
+        </thead>
+        <tbody id="dashboardAlerts">
+            <tr><td colspan="3">Checking stock levels...</td></tr>
+        </tbody>
+    </table>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', async () => {
+    try {
+        const response = await fetch('/inventory/api/alerts');
+        const result = await response.json();
+
+        if (result.success) {
+            const tbody = document.getElementById('dashboardAlerts');
+            tbody.innerHTML = '';
+            
+            // Get today's date for expiry comparison
+            const today = new Date();
+            today.setHours(0, 0, 0, 0);
+
+            // Initialize separate counters
+            let outOfStock = 0;
+            let lowStock = 0;
+            let expired = 0;
+            let expiringSoon = 0;
+
+            // Render Stock Warnings & Count
+            result.data.low_stock_data.forEach(item => {
+                let badge = '<span class="badge warning">Low Stock</span>';
+                let alertStyle = '';
+                
+                if (item.stock_quantity === 0) {
+                    outOfStock++; // Increment critical counter
+                    badge = '<span class="badge danger" style="background: #dc3545; color: white;">Out of Stock</span>';
+                    alertStyle = 'color: #dc3545; font-weight: bold;';
+                } else {
+                    lowStock++; // Increment warning counter
+                }
+
+                tbody.innerHTML += `
+                    <tr>
+                        <td style="font-weight: bold;">${item.name}</td>
+                        <td>${badge}</td>
+                        <td style="${alertStyle}">Only ${item.stock_quantity} left (Min: ${item.min_stock_level})</td>
+                    </tr>
+                `;
+            });
+
+            // Render Expiry Warnings & Count
+            result.data.expiring_data.forEach(item => {
+                const expDate = new Date(item.expiry_date);
+                let badge = '<span class="badge warning" style="background: #ff9800; color: white;">Expiring Soon</span>';
+                let alertStyle = '';
+
+                if (expDate < today) {
+                    expired++; // Increment critical counter
+                    badge = '<span class="badge danger" style="background: #8b0000; color: white;">EXPIRED</span>';
+                    alertStyle = 'color: #8b0000; font-weight: bold;';
+                } else {
+                    expiringSoon++; // Increment warning counter
+                }
+
+                tbody.innerHTML += `
+                    <tr>
+                        <td style="font-weight: bold;">${item.name}</td>
+                        <td>${badge}</td>
+                        <td style="${alertStyle}">Date: ${item.expiry_date}</td>
+                    </tr>
+                `;
+            });
+
+            // Update the 4 specific dashboard banners
+            document.getElementById('outOfStockCount').innerText = outOfStock;
+            document.getElementById('lowStockCount').innerText = lowStock;
+            document.getElementById('expiredCount').innerText = expired;
+            document.getElementById('expiringCount').innerText = expiringSoon;
+
+            if (result.data.low_stock_data.length === 0 && result.data.expiring_data.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="3" style="text-align: center; color: green; font-weight: bold;">All stock is healthy and up to date.</td></tr>';
+            }
+        }
+    } catch (error) {
+        console.error("Failed to load dashboard alerts.");
+        document.getElementById('dashboardAlerts').innerHTML = '<tr><td colspan="3" style="color:red;">Error loading alerts.</td></tr>';
+    }
+});
+</script>
+{% endblock %}

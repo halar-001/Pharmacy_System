@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pharmacy Management System</title>
+    <link rel="stylesheet" href="/static/css/global.css">
+    <style>
+        .app-layout { display: flex; height: 100vh; overflow: hidden; }
+        .sidebar-container { width: 250px; background: #2c3e50; color: white; flex-shrink: 0; }
+        .main-container { flex-grow: 1; display: flex; flex-direction: column; overflow-y: auto; padding: 20px; background: var(--bg-light); }
+    </style>
+</head>
+<body>
+    <div class="app-layout">
+        <div class="sidebar-container">
+            {% include 'layout/sidebar.html' %}
+        </div>
+        <div class="main-container">
+            {% include 'layout/topbar.html' %}
+            <div class="content-area">
+                {% block content %}{% endblock %}
+            </div>
+        </div>
+    </div>
+    <script src="/static/js/api.js"></script>
+    {% block scripts %}{% endblock %}
+</body>
+</html>

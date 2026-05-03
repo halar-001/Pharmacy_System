@@ -1,0 +1,27 @@
+<header style="background: white; padding: 15px 20px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #ddd; margin-bottom: 20px; border-radius: 8px;">
+    <div class="user-profile">
+        <span style="color: #666;">Logged in as:</span>
+        <strong style="color: #333; font-size: 1.1em; margin-left: 5px;">{{ session.get('full_name') }}</strong>
+        <span class="badge" style="margin-left: 10px; background: #e3f2fd; color: #0d47a1;">{{ session.get('role') }}</span>
+    </div>
+    
+    <button id="logoutBtn" style="background: #dc3545; color: white; padding: 8px 15px; border: none; border-radius: 4px; cursor: pointer;">
+        Logout
+    </button>
+</header>
+
+<script>
+document.getElementById('logoutBtn')?.addEventListener('click', async () => {
+    try {
+        // Send the secure logout command to the backend
+        const response = await fetch('/api/auth/logout', { method: 'POST' });
+        
+        if (response.ok) {
+            // FIXED: Send the user back to the main login UI screen
+            window.location.href = '/login'; 
+        }
+    } catch (error) {
+        console.error("Logout failed", error);
+    }
+});
+</script>

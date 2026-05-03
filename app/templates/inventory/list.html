@@ -1,0 +1,31 @@
+{% extends 'layout/base.html' %}
+
+{% block content %}
+<link rel="stylesheet" href="/static/css/datatables.css">
+
+<div class="table-header-actions">
+    <h2>Inventory Master List</h2>
+    {% if session.get('role') != 'Worker' %}
+        <a href="/inventory/add" class="btn-primary" style="text-decoration: none;">+ Add Medicine</a>
+    {% endif %}
+</div>
+
+<div class="table-container">
+    <table class="data-table" id="inventoryTable">
+        <thead>
+            <tr>
+                <th>Medicine Name</th>
+                <th>Formula</th>
+                <th>Stock</th>
+                <th>Selling Price</th>
+                <th>Supplier</th>
+            </tr>
+        </thead>
+        <tbody id="inventoryBody">
+            </tbody>
+    </table>
+</div>
+{% endblock %}
+{% block scripts %}
+<script src="/static/js/inventory.js"></script>
+{% endblock %}

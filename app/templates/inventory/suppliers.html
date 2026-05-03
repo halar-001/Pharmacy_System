@@ -1,0 +1,51 @@
+{% extends 'layout/base.html' %}
+
+{% block content %}
+<div class="header-actions" style="margin-bottom: 20px;">
+    <h2>Supplier Directory</h2>
+    <p>Manage pharmaceutical distributors and contact information.</p>
+</div>
+
+<div class="table-container">
+    <table>
+        <thead>
+            <tr>
+                <th>Company Name</th>
+                <th>Contact Person</th>
+                <th>Phone Number</th>
+            </tr>
+        </thead>
+        <tbody id="suppliersBody">
+            <tr><td colspan="3">Loading suppliers...</td></tr>
+        </tbody>
+    </table>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', async () => {
+    try {
+        const response = await fetch('/inventory/api/suppliers');
+        const result = await response.json();
+        
+        const tbody = document.getElementById('suppliersBody');
+        tbody.innerHTML = '';
+        
+        if (result.success && result.data.length > 0) {
+            result.data.forEach(supplier => {
+                tbody.innerHTML += `
+                    <tr>
+                        <td style="font-weight: bold;">${supplier.company_name}</td>
+                        <td>${supplier.contact_person || '-'}</td>
+                        <td>${supplier.phone_number || '-'}</td>
+                    </tr>
+                `;
+            });
+        } else {
+            tbody.innerHTML = '<tr><td colspan="3">No suppliers found in database.</td></tr>';
+        }
+    } catch (error) {
+        document.getElementById('suppliersBody').innerHTML = '<tr><td colspan="3" style="color:red;">Error loading suppliers.</td></tr>';
+    }
+});
+</script>
+{% endblock %}

@@ -1,0 +1,157 @@
+{% extends 'layout/base.html' %}
+
+{% block content %}
+<div class="header-actions" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+    <div>
+        <h2>System Audit Logs</h2>
+        <p style="color: #666; margin-top: 5px;">Showing today's activity logs.</p>
+    </div>
+</div>
+
+<div style="background: white; padding: 20px; border-radius: 8px; margin-bottom: 20px; display: flex; gap: 15px; align-items: flex-end; box-shadow: 0 2px 5px rgba(0,0,0,0.05); border-left: 5px solid #17a2b8;">
+    <div>
+        <label style="display: block; font-weight: bold; font-size: 0.9em; color: #555; margin-bottom: 5px;">From Date:</label>
+        <input type="date" id="startDate" class="form-control" style="width: 200px;">
+    </div>
+    <div>
+        <label style="display: block; font-weight: bold; font-size: 0.9em; color: #555; margin-bottom: 5px;">To Date:</label>
+        <input type="date" id="endDate" class="form-control" style="width: 200px;">
+    </div>
+    <button onclick="downloadFilteredLogs()" style="background: #17a2b8; color: white; padding: 10px 20px; border: none; border-radius: 4px; cursor: pointer; font-weight: bold;">
+        📥 Download Report (.txt)
+    </button>
+    
+    <button onclick="clearLogs()" style="background: #dc3545; color: white; padding: 10px 20px; border: none; border-radius: 4px; cursor: pointer; font-weight: bold; margin-left: auto;">
+        🗑️ Clear Database Logs
+    </button>
+</div>
+
+<div class="table-container">
+    <table class="data-table">
+        <thead>
+            <tr>
+                <th>Timestamp</th>
+                <th>User</th>
+                <th>Action Type</th>
+                <th>Details</th>
+            </tr>
+        </thead>
+        <tbody id="auditBody">
+            <tr><td colspan="4">Loading logs...</td></tr>
+        </tbody>
+    </table>
+</div>
+
+<div id="passwordModal" style="display:none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.6); z-index: 1000;">
+    <div style="background: white; width: 350px; margin: 100px auto; padding: 20px; border-radius: 8px; box-shadow: 0 4px 15px rgba(0,0,0,0.2); border-top: 5px solid #dc3545;">
+        <h3 style="color: #dc3545; margin-top: 0; display: flex; align-items: center; gap: 10px;">
+            🔒 Security Check
+        </h3>
+        <p style="font-size: 0.9em; color: #555; line-height: 1.4;">
+            This is a destructive action. Please verify your identity by entering your admin login password below.
+        </p>
+        <input type="password" id="adminPassword" class="form-control" placeholder="Enter your password..." style="width: 100%; margin-bottom: 15px; box-sizing: border-box;">
+        
+        <div style="display: flex; justify-content: flex-end; gap: 10px;">
+            <button onclick="document.getElementById('passwordModal').style.display='none'" style="background: #6c757d; color: white; border: none; padding: 8px 15px; border-radius: 4px; cursor: pointer;">Cancel</button>
+            <button onclick="confirmClearLogs()" style="background: #dc3545; color: white; border: none; padding: 8px 15px; border-radius: 4px; cursor: pointer; font-weight: bold;">Verify & Wipe Data</button>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    // Set today's date in the date pickers automatically
+    const today = new Date().toISOString().split('T')[0];
+    document.getElementById('startDate').value = today;
+    document.getElementById('endDate').value = today;
+    
+    loadLogs();
+});
+
+// Fetches the logs and populates the table
+async function loadLogs() {
+    const tbody = document.getElementById('auditBody');
+    try {
+        const res = await fetch('/audit/api/logs');
+        const result = await res.json();
+        
+        if (result.success) {
+            tbody.innerHTML = '';
+            if (result.data.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="4" style="text-align:center; color: #666;">No audit logs found.</td></tr>';
+                return;
+            }
+            result.data.forEach(log => {
+                tbody.innerHTML += `
+                    <tr>
+                        <td style="color: #555; font-weight: bold; font-size: 0.9em;">${log.formatted_time}</td>
+                        <td><strong>${log.username || 'System'}</strong></td>
+                        <td><span class="badge" style="background: #6c757d; color: white;">${log.action_type}</span></td>
+                        <td>${log.description}</td>
+                    </tr>
+                `;
+            });
+        }
+    } catch (error) {
+        tbody.innerHTML = '<tr><td colspan="4" style="color:red;">Error loading data.</td></tr>';
+    }
+}
+
+// Triggers the text file download based on dates
+function downloadFilteredLogs() {
+    const startDate = document.getElementById('startDate').value;
+    const endDate = document.getElementById('endDate').value;
+
+    if (!startDate || !endDate) {
+        alert("Please select both a From Date and a To Date.");
+        return;
+    }
+    
+    if (startDate > endDate) {
+        alert("The 'From Date' cannot be later than the 'To Date'.");
+        return;
+    }
+
+    window.location.href = `/audit/api/download?start_date=${startDate}&end_date=${endDate}`;
+}
+
+// Opens the secure password modal
+function clearLogs() {
+    document.getElementById('adminPassword').value = ''; 
+    document.getElementById('passwordModal').style.display = 'block';
+}
+
+// Sends the password to Python to securely wipe the database
+async function confirmClearLogs() {
+    const pwdInput = document.getElementById('adminPassword').value;
+    
+    if (!pwdInput) {
+        alert("Please enter your password.");
+        return;
+    }
+
+    try {
+        const res = await fetch('/audit/api/clear', { 
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({ password: pwdInput })
+        });
+        
+        const data = await res.json();
+        
+        if (res.ok && data.success) {
+            alert("Success: Identity verified and all audit logs wiped.");
+            document.getElementById('passwordModal').style.display = 'none';
+            loadLogs(); // Instantly clears the UI table
+        } else {
+            alert(data.message || "Authentication failed.");
+        }
+    } catch (error) {
+        alert("Network error occurred.");
+    }
+}
+</script>
+{% endblock %}

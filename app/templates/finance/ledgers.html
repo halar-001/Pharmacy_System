@@ -1,0 +1,94 @@
+{% extends 'layout/base.html' %}
+
+{% block content %}
+<div class="header-actions" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+    <h2>Monthly Khata Management</h2>
+    <button onclick="document.getElementById('addCustomerModal').style.display='block'" class="btn-primary">+ Register Customer</button>
+</div>
+
+<div class="table-container">
+    <table id="customersTable" class="cart-table">
+        <thead>
+            <tr>
+                <th>Customer Name</th>
+                <th>Phone</th>
+                <th>Address</th>
+                <th>Current Dues</th>
+                <th>Action</th>
+            </tr>
+        </thead>
+        <tbody id="customersBody">
+            </tbody>
+    </table>
+</div>
+
+<div id="addCustomerModal" style="display:none; margin-top: 20px; padding: 20px; background: #fff; border-radius: 8px; box-shadow: 0 2px 10px rgba(0,0,0,0.1);">
+    <h3>Register New Khata Customer</h3>
+    <form id="addCustomerForm" style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px;">
+        <input type="text" id="custName" placeholder="Full Name *" required class="form-control">
+        <input type="text" id="custPhone" placeholder="Phone Number" class="form-control">
+        <input type="text" id="custAddress" placeholder="Address" class="form-control" style="grid-column: span 2;">
+        <button type="submit" class="btn-primary" style="grid-column: span 2;">Save Customer</button>
+    </form>
+    <div id="customerMsg"></div>
+</div>
+
+<div id="paymentModal" style="display:none; margin-top: 20px; padding: 20px; background: #e8f5e9; border-radius: 8px; border: 1px solid #c8e6c9;">
+    <h3>Receive End-of-Month Payment</h3>
+    <p>Collecting for: <strong id="payCustomerName"></strong></p>
+    <form id="paymentForm" style="display: flex; gap: 10px; align-items: center;">
+        <input type="hidden" id="payCustomerId">
+        <input type="number" id="payAmount" placeholder="Amount (Rs.)" required class="form-control" min="1">
+        <button type="submit" class="btn-checkout" style="padding: 10px 20px; font-size: 1em;">Record Payment</button>
+    </form>
+    <div id="paymentMsg"></div>
+</div>
+
+<!-- NEW: Details & History Modal matching your current styles -->
+<div id="detailsModal" style="display:none; margin-top: 20px; padding: 20px; background: #f8f9fa; border-radius: 8px; border: 1px solid #ddd;">
+    <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 15px;">
+        <div>
+            <h3 id="detCustomerName" style="margin: 0;">Customer Name</h3>
+            <p id="detCustomerInfo" style="margin: 5px 0 0 0; color: #666;"></p>
+        </div>
+        <button onclick="document.getElementById('detailsModal').style.display='none'" style="background:none; border:none; font-size:1.5em; cursor:pointer;">&times;</button>
+    </div>
+
+    <!-- Update & Delete Section -->
+    <div style="display: flex; gap: 10px; align-items: flex-start; margin-bottom: 20px;">
+        <form id="updateCustomerForm" style="display: flex; gap: 10px; flex-grow: 1;">
+            <input type="text" id="updCustName" class="form-control" required placeholder="Name">
+            <input type="text" id="updCustPhone" class="form-control" placeholder="Phone">
+            <input type="text" id="updCustAddress" class="form-control" placeholder="Address">
+            <button type="submit" class="btn-primary" style="white-space: nowrap;">Update Info</button>
+        </form>
+        <button onclick="deleteCustomer()" class="btn-primary" style="background: #dc3545; white-space: nowrap;">Delete Customer</button>
+    </div>
+
+    <!-- History Section -->
+    <h4>Itemized Unpaid Purchase History</h4>
+    <div style="display: flex; gap: 10px; margin-bottom: 15px; align-items: center;">
+        <input type="date" id="histStartDate" class="form-control" style="width: auto;">
+        <span style="font-weight:bold;">to</span>
+        <input type="date" id="histEndDate" class="form-control" style="width: auto;">
+        <button onclick="loadCustomerHistory()" class="btn-primary">Filter Time</button>
+    </div>
+    
+    <table class="cart-table">
+        <thead>
+            <tr>
+                <th>Timestamp</th>
+                <th>Receipt #</th>
+                <th>Items Purchased</th>
+                <th>Total (Rs)</th>
+            </tr>
+        </thead>
+        <tbody id="historyBody"></tbody>
+    </table>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script src="/static/js/ledger.js"></script>
+{% endblock %}
